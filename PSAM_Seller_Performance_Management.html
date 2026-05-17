@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Overview</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 40px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .chart-wrapper {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .chart-wrapper h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        #gmvChart {
+            max-height: 400px;
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 40px;
+            margin-bottom: 30px;
+        }
+
+        .tables-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+            max-width: 100%;
+        }
+
+        .table-wrapper {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .city-table {
+            max-width: 100%;
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: right;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        th:first-child {
+            text-align: left;
+        }
+
+        td {
+            padding: 10px 12px;
+            text-align: right;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        td:first-child {
+            text-align: left;
+            font-weight: 500;
+            color: #333;
+        }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        /* Grand Total row style - only for Site and Vertical tables */
+        .table-wrapper:not(.city-table) tr:last-child {
+            font-weight: bold;
+            background-color: #f0f0f0;
+            border-top: 2px solid #667eea;
+        }
+
+        .table-wrapper:not(.city-table) tr:last-child td {
+            border-bottom: none;
+            padding: 12px;
+        }
+
+        /* City table - no special last row styling */
+        .city-table tr:last-child {
+            font-weight: normal;
+            background-color: transparent;
+            border-top: none;
+        }
+
+        .city-table tr:last-child:hover {
+            background-color: #f5f5f5;
+        }
+
+        .positive {
+            color: #27ae60;
+        }
+
+        .negative {
+            color: #e74c3c;
+        }
+
+        /* Tab Styles */
+        .tabs-container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 40px;
+            max-width: 100%;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .seller-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        .seller-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 8px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.85em;
+        }
+
+        .seller-table th:first-child {
+            text-align: left;
+        }
+
+        .seller-table td {
+            padding: 8px;
+            text-align: center;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .seller-table td:first-child {
+            text-align: left;
+            font-weight: 500;
+        }
+
+        .seller-table tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .outlier-true {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .outlier-false {
+            color: #27ae60;
+        }
+
+        @media (max-width: 1024px) {
+            .tables-container {
+                grid-template-columns: 1fr;
+            }
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="margin-bottom: 20px;">
+            <button onclick="window.location.href='PSAM_Regional_Seller_Management.html'" style="padding: 10px 20px; background: white; border: 2px solid #667eea; border-radius: 8px; color: #667eea; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
+                ← Back to GMV Overview
+            </button>
+        </div>
+        <h1>Performance Overview</h1>
+
+        <!-- GMV Weekly Trend Chart -->
+        <div class="chart-wrapper">
+            <h2>Weekly GMV Trend</h2>
+            <canvas id="gmvChart"></canvas>
+        </div>
+
+        <!-- City Performance Table -->
+        <div class="table-wrapper city-table" style="margin-bottom: 30px;">
+            <h2>City Performance Overview</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>City</th>
+                        <th>Seller Count</th>
+                        <th>2026 GMV %</th>
+                        <th>YTD YOY</th>
+                        <th>BBE %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Xiamen</td>
+                        <td>55</td>
+                        <td>44.98%</td>
+                        <td class="positive">44.10%</td>
+                        <td>2.82%</td>
+                    </tr>
+                    <tr>
+                        <td>Quanzhou</td>
+                        <td>26</td>
+                        <td>30.40%</td>
+                        <td class="positive">152.42%</td>
+                        <td>2.66%</td>
+                    </tr>
+                    <tr>
+                        <td>Fuzhou</td>
+                        <td>25</td>
+                        <td>13.09%</td>
+                        <td class="positive">35.93%</td>
+                        <td>3.11%</td>
+                    </tr>
+                    <tr>
+                        <td>Putian</td>
+                        <td>6</td>
+                        <td>3.01%</td>
+                        <td class="positive">7.65%</td>
+                        <td>1.25%</td>
+                    </tr>
+                    <tr>
+                        <td>Zhangzhou</td>
+                        <td>6</td>
+                        <td>2.98%</td>
+                        <td class="positive">90.80%</td>
+                        <td>2.59%</td>
+                    </tr>
+                    <tr>
+                        <td>Fuding</td>
+                        <td>4</td>
+                        <td>2.17%</td>
+                        <td class="positive">189.68%</td>
+                        <td>2.71%</td>
+                    </tr>
+                    <tr>
+                        <td>Shaowu</td>
+                        <td>1</td>
+                        <td>1.64%</td>
+                        <td class="positive">1.92%</td>
+                        <td>1.51%</td>
+                    </tr>
+                    <tr>
+                        <td>Shishi</td>
+                        <td>1</td>
+                        <td>1.47%</td>
+                        <td class="positive">248.31%</td>
+                        <td>4.75%</td>
+                    </tr>
+                    <tr>
+                        <td>Ningde</td>
+                        <td>3</td>
+                        <td>0.22%</td>
+                        <td class="negative">-43.78%</td>
+                        <td>4.13%</td>
+                    </tr>
+                    <tr>
+                        <td>Fuqing</td>
+                        <td>1</td>
+                        <td>0.02%</td>
+                        <td class="negative">-59.42%</td>
+                        <td>2.76%</td>
+                    </tr>
+                    <tr>
+                        <td>Jinjiang</td>
+                        <td>1</td>
+                        <td>0.02%</td>
+                        <td class="positive">225.42%</td>
+                        <td>4.78%</td>
+                    </tr>
+                    <tr>
+                        <td>Fu'an</td>
+                        <td>1</td>
+                        <td>0.00%</td>
+                        <td class="negative">-100.00%</td>
+                        <td>66.67%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tables-container">
+            <!-- Site Analysis -->
+            <div class="table-wrapper">
+                <h2>Site Dimension Analysis</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Site</th>
+                            <th>2026 GMV %</th>
+                            <th>YTD YOY</th>
+                            <th>BBE %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>US</td>
+                            <td>88.00%</td>
+                            <td class="positive">69.78%</td>
+                            <td>2.70%</td>
+                        </tr>
+                        <tr>
+                            <td>AU</td>
+                            <td>6.21%</td>
+                            <td class="positive">56.77%</td>
+                            <td>1.80%</td>
+                        </tr>
+                        <tr>
+                            <td>DE</td>
+                            <td>3.00%</td>
+                            <td class="positive">30.39%</td>
+                            <td>2.85%</td>
+                        </tr>
+                        <tr>
+                            <td>UK</td>
+                            <td>2.45%</td>
+                            <td class="positive">6.99%</td>
+                            <td>1.85%</td>
+                        </tr>
+                        <tr>
+                            <td>EU</td>
+                            <td>0.28%</td>
+                            <td class="positive">723.39%</td>
+                            <td>2.68%</td>
+                        </tr>
+                        <tr>
+                            <td>Other</td>
+                            <td>0.06%</td>
+                            <td class="negative">-30.90%</td>
+                            <td>2.69%</td>
+                        </tr>
+                        <tr>
+                            <td>Grand Total</td>
+                            <td>100.00%</td>
+                            <td class="positive">65.27%</td>
+                            <td>2.57%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Vertical Analysis -->
+            <div class="table-wrapper">
+                <h2>Vertical Dimension Analysis</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Vertical</th>
+                            <th>2026 GMV %</th>
+                            <th>YTD YOY</th>
+                            <th>BBE %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Business & Industrial</td>
+                            <td>37.09%</td>
+                            <td class="positive">82.89%</td>
+                            <td>2.79%</td>
+                        </tr>
+                        <tr>
+                            <td>Home & Garden</td>
+                            <td>19.49%</td>
+                            <td class="positive">78.72%</td>
+                            <td>2.65%</td>
+                        </tr>
+                        <tr>
+                            <td>Electronics</td>
+                            <td>15.08%</td>
+                            <td class="positive">120.39%</td>
+                            <td>2.65%</td>
+                        </tr>
+                        <tr>
+                            <td>Parts & Accessories</td>
+                            <td>10.02%</td>
+                            <td class="positive">60.93%</td>
+                            <td>2.36%</td>
+                        </tr>
+                        <tr>
+                            <td>Lifestyle</td>
+                            <td>8.44%</td>
+                            <td class="positive">21.92%</td>
+                            <td>2.00%</td>
+                        </tr>
+                        <tr>
+                            <td>Fashion</td>
+                            <td>6.33%</td>
+                            <td class="positive">0.41%</td>
+                            <td>3.34%</td>
+                        </tr>
+                        <tr>
+                            <td>Collectibles</td>
+                            <td>3.54%</td>
+                            <td class="positive">16.86%</td>
+                            <td>2.25%</td>
+                        </tr>
+                        <tr>
+                            <td>Media</td>
+                            <td>0.01%</td>
+                            <td class="positive">369.76%</td>
+                            <td>3.90%</td>
+                        </tr>
+                        <tr>
+                            <td>Grand Total</td>
+                            <td>100.00%</td>
+                            <td class="positive">65.27%</td>
+                            <td>2.57%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Bad Transaction Charts Row -->
+        <div class="charts-row">
+            <!-- Weekly BBE Trend -->
+            <div class="chart-wrapper">
+                <h2>Weekly BBE Trend</h2>
+                <canvas id="bbeChart"></canvas>
+            </div>
+
+            <!-- 2026 Weekly Bad Transaction Metrics -->
+            <div class="chart-wrapper">
+                <h2>2026 Weekly Bad Transaction Metrics</h2>
+                <canvas id="metricsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Weekly GMV Trend Chart
+        const gmvCtx = document.getElementById('gmvChart').getContext('2d');
+        new Chart(gmvCtx, {
+            type: 'line',
+            data: {
+                labels: ["12/29", "01/05", "01/12", "01/19", "01/26", "02/02", "02/09", "02/16", "02/23", "03/02", "03/09", "03/16", "03/23", "03/30", "04/06", "04/13", "04/20", "04/27", "05/04", "05/11", "05/18", "05/25", "06/01", "06/08", "06/15", "06/22", "06/29", "07/06", "07/13", "07/20", "07/27", "08/03", "08/10", "08/17", "08/24", "08/31", "09/07", "09/14", "09/21", "09/28", "10/05", "10/12", "10/19", "10/26", "11/02", "11/09", "11/16", "11/23", "11/30", "12/07", "12/14", "12/21", "12/28"],
+                datasets: [
+                    {
+                        label: '2025 Weekly GMV',
+                        data: [125007.51, 269849.66, 254589.7, 270952.0, 216756.48, 238590.05, 274256.2, 252816.86, 270213.97000000003, 284046.09, 273508.37, 311502.05, 310772.49, 286251.81, 283772.33, 256354.78, 245348.73, 291993.18, 273240.03, 313283.26, 286606.12, 288369.46, 304261.45, 311430.09, 266707.75, 312807.1, 321159.61, 302534.45, 304783.43, 355154.7, 323738.83, 352697.77, 285451.15, 303568.9, 324233.25, 315426.2, 328519.72, 319246.9, 292797.73, 326256.94, 340673.04, 428015.79, 366590.63, 370886.37, 391629.39, 403933.5, 316611.89, 379558.29, 392121.45, 385073.6, 362266.87, 281030.02, 181137.68],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        label: '2026 Weekly GMV',
+                        data: [112388.42, 409581.08, 419093.4, 401696.75, 401787.01, 380162.56, 385518.74, 345083.26, 429078.26, 460676.82, 533191.27, 507809.92, 453576.43, 440722.35, 467793.25, 478398.6, 693873.89, 474500.55],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += '$' + context.parsed.y.toLocaleString('en-US', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2
+                                });
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + (value / 1000).toFixed(0) + 'K';
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'GMV ($)',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Week',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        },
+                        ticks: {
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                }
+            }
+        });
+
+        // Weekly BBE Trend Chart
+        const bbeCtx = document.getElementById('bbeChart').getContext('2d');
+        new Chart(bbeCtx, {
+            type: 'line',
+            data: {
+                labels: ["12/28", "01/04", "01/11", "01/18", "01/25", "02/01", "02/08", "02/15", "02/22", "03/01", "03/08", "03/15", "03/22", "03/29", "04/05", "04/12", "04/19", "04/26"],
+                datasets: [
+                    {
+                        label: '2025 Weekly BBE%',
+                        data: [3.353983157487175, 3.376050053197402, 3.3401413982717987, 3.281735680479843, 3.18609022556391, 3.117603089572692, 3.0683142923758453, 3.005413766434648, 2.9742790335151987, 2.920298879202989, 2.912187759879262, 2.942685540095977, 2.9186602870813396, 2.8523665238742035, 2.8417588991923424, 2.7896030699124594, 2.7794879495457616, 2.780197662891646, 2.763455450022614, 2.7954983148772268, 2.7409611396627898, 2.730180660469447, 2.72273167822262, 2.7144602365841304, 2.697420442508243, 2.721926880698524, 2.70218474511307, 2.750941303522956, 2.7874464229209215, 2.7116712953072706, 2.685203352299801, 2.619760479041916, 2.6064791975004113, 2.573773828098501, 2.558950898008498, 2.5760840290869913, 2.5401300652986314, 2.5155074567770885, 2.5373685181767853, 2.556639395846444, 2.516966119763904, 2.5558038581079345, 2.649209058257126, 2.659903345068201, 2.699351153643811, 2.7193897833432716, 2.7416476958100042, 2.726450603705333, 2.767803349801181, 2.7418144570564205, 2.7454104442119283, 2.6902336728579987, NaN],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        label: '2026 Weekly BBE%',
+                        data: [2.6710307837492384, 2.6502800769166455, 2.608695652173913, 2.6182462780419447, 2.6396267824376674, 2.6470694449460113, 2.656152728781905, 2.6640232947153213, 2.615102215293319, 2.6576198061028684, 2.632913270921705, 2.592057761732852, 2.625620843754816, 2.6204406092084747, 2.539385323115688, 2.459044310479888, 2.3181205511802254, 2.146246286195734],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += context.parsed.y.toFixed(2) + '%';
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toFixed(2) + '%';
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'BBE %',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Week',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        },
+                        ticks: {
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2026 Weekly Bad Transaction Metrics Chart
+        const metricsCtx = document.getElementById('metricsChart').getContext('2d');
+        new Chart(metricsCtx, {
+            type: 'line',
+            data: {
+                labels: ["12/28", "01/04", "01/11", "01/18", "01/25", "02/01", "02/08", "02/15", "02/22", "03/01", "03/08", "03/15", "03/22", "03/29", "04/05", "04/12", "04/19", "04/26"],
+                datasets: [
+                    {
+                        label: 'SNAD%',
+                        data: [0.8230501833645909, 0.8205238453545451, 0.8109562825189881, 0.7976907690649291, 0.7891296787114879, 0.7788330745248155, 0.7946486334728952, 0.7942506660058237, 0.7744725791445598, 0.8026789409654723, 0.7964284389260582, 0.7906137184115524, 0.790649707803369, 0.7914082376804119, 0.7732584347584868, 0.7765403085725964, 0.7396598010493366, 0.6873309387610305],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        label: 'INR%',
+                        data: [0.6653685807461207, 0.6616742508390364, 0.6925423120626757, 0.7138493969409876, 0.7363611287672547, 0.7595729057575866, 0.7519255886625246, 0.7570782479400285, 0.7480701048555407, 0.7537656930003889, 0.7506709043914866, 0.7484957882069795, 0.7574590154218181, 0.7480273416890411, 0.7119987979241074, 0.6709580736350942, 0.6182397433469605, 0.5576249390270942],
+                        borderColor: '#f39c12',
+                        backgroundColor: 'rgba(243, 156, 18, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        label: 'STOCKOUT%',
+                        data: [0.29744484130302346, 0.2926176741075161, 0.2798875665331021, 0.2898516007713406, 0.2842305985632563, 0.27325364438505895, 0.26976551151691225, 0.27507589368688434, 0.2728255676531972, 0.2796834434926568, 0.279491967697654, 0.26594464500601683, 0.2738232121477934, 0.26966502913554774, 0.26237618040385124, 0.24862913388508565, 0.24395406088826016, 0.24056582856636072],
+                        borderColor: '#9b59b6',
+                        backgroundColor: 'rgba(155, 89, 182, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        label: 'LOWIAD%',
+                        data: [0.6223645073047197, 0.6150942945525338, 0.5502063273727648, 0.5485621204680744, 0.5480733482844224, 0.5597486547975877, 0.5468549735727452, 0.5402391425562233, 0.5343357891825291, 0.5229954974728155, 0.5045695700028444, 0.49338146811070993, 0.5097142044309574, 0.5182258385996178, 0.49470046349272395, 0.4824994607358969, 0.45783159372180326, 0.42459314442818497],
+                        borderColor: '#1abc9c',
+                        backgroundColor: 'rgba(26, 188, 156, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        label: 'NNFB%',
+                        data: [0.8397739897029135, 0.8312730660360457, 0.7667005561868309, 0.7701428896527769, 0.7783361116774402, 0.7776293139768636, 0.7897659997802816, 0.789294343597051, 0.7857879252684252, 0.7888828966676283, 0.7766413969651624, 0.7545126353790614, 0.7491613423264305, 0.7620968214700261, 0.7466740640567749, 0.7220462518306597, 0.6772788539728866, 0.62968382776817],
+                        borderColor: '#34495e',
+                        backgroundColor: 'rgba(52, 73, 94, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            font: {
+                                size: 12,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += context.parsed.y.toFixed(2) + '%';
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toFixed(2) + '%';
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Percentage (%)',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Week',
+                            font: {
+                                size: 14,
+                                weight: 'bold'
+                            }
+                        },
+                        ticks: {
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                }
+            }
+        });
+
+        // Tab functionality
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+
+            // Add active class to clicked button
+            event.target.classList.add('active');
+        }
+    </script>
+
+        <!-- Seller Analysis Tabs -->
+        <div class="tabs-container">
+            <h2 style="margin-bottom: 20px;">Seller Performance Analysis</h2>
+            <div class="tabs">
+                <button class="tab-button active" onclick="switchTab('key-sellers-tab')">Key Sellers</button>
+                <button class="tab-button" onclick="switchTab('top5-tab')">GMV Top 5 Sellers</button>
+            </div>
+
+            <!-- Key Sellers Tab -->
+            <div id="key-sellers-tab" class="tab-content active">
+                <table class="seller-table">
+                    <thead>
+                        <tr>
+                            <th>Seller</th>
+                            <th>Key Seller Tag</th>
+                            <th>City</th>
+                            <th>AM</th>
+                            <th>2026 GMV</th>
+                            <th>YTD YOY</th>
+                            <th>ASP</th>
+                            <th>BBE%</th>
+                            <th>SNAD%</th>
+                            <th>INR%</th>
+                            <th>NNFB%</th>
+                            <th>STOCKOUT%</th>
+                            <th>LOWIAD%</th>
+                            <th>BBE OUTLIER</th>
+                            <th>SNAD OUTLIER</th>
+                            <th>INR OUTLIER</th>
+                            <th>NNFB OUTLIER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>plcsale</td>
+                            <td>厦门倍德机电PLC</td>
+                            <td>Xiamen</td>
+                            <td>Zhang Lynn</td>
+                            <td>$180,498.84</td>
+                            <td class="negative">-18.70%</td>
+                            <td>$805.92</td>
+                            <td>8.39%</td>
+                            <td>2.53%</td>
+                            <td>1.15%</td>
+                            <td>1.09%</td>
+                            <td>3.89%</td>
+                            <td>0.30%</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                        </tr>
+                        <tr>
+                            <td>mandy_3780</td>
+                            <td>漳州仙人降龙十八掌</td>
+                            <td>Zhangzhou</td>
+                            <td>Maxwell Zheng</td>
+                            <td>$135,181.30</td>
+                            <td class="positive">155.86%</td>
+                            <td>$54.39</td>
+                            <td>3.18%</td>
+                            <td>0.51%</td>
+                            <td>1.92%</td>
+                            <td>0.45%</td>
+                            <td>0.06%</td>
+                            <td>0.51%</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                        </tr>
+                        <tr>
+                            <td>uklmassagecare</td>
+                            <td>福州UKL按摩仪</td>
+                            <td>Fuzhou</td>
+                            <td>Wu Jerry</td>
+                            <td>$81,084.18</td>
+                            <td class="positive">68.24%</td>
+                            <td>$1305.71</td>
+                            <td>20.13%</td>
+                            <td>1.94%</td>
+                            <td>7.60%</td>
+                            <td>1.94%</td>
+                            <td>8.65%</td>
+                            <td>0.73%</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                        </tr>
+                        <tr>
+                            <td>fxmkfm999</td>
+                            <td>厦门PLC逆袭猛男</td>
+                            <td>Xiamen</td>
+                            <td>Maxwell Zheng</td>
+                            <td>$73,784.26</td>
+                            <td class="positive">315.37%</td>
+                            <td>$339.52</td>
+                            <td>1.91%</td>
+                            <td>1.21%</td>
+                            <td>0.00%</td>
+                            <td>0.60%</td>
+                            <td>0.10%</td>
+                            <td>0.60%</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-false">FALSE</td>
+                        </tr>
+                        <tr>
+                            <td>aquatiz</td>
+                            <td>厦门瑞尔特卫浴（智能马桶一哥）</td>
+                            <td>Xiamen</td>
+                            <td>Wu Jerry</td>
+                            <td>$24,398.07</td>
+                            <td class="positive">362.38%</td>
+                            <td>$164.11</td>
+                            <td>1.28%</td>
+                            <td>0.00%</td>
+                            <td>0.00%</td>
+                            <td>0.51%</td>
+                            <td>0.26%</td>
+                            <td>1.03%</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-false">FALSE</td>
+                        </tr>
+                        <tr>
+                            <td>sqty-auto-parts</td>
+                            <td>厦门三立汽配(三圈电子旗下)</td>
+                            <td>Xiamen</td>
+                            <td>Zhang Lynn</td>
+                            <td>$2,476.99</td>
+                            <td class="negative">-58.35%</td>
+                            <td>$116.96</td>
+                            <td>7.03%</td>
+                            <td>2.56%</td>
+                            <td>2.18%</td>
+                            <td>0.21%</td>
+                            <td>2.29%</td>
+                            <td>0.00%</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #333;">Key Sellers GMV Trends (2026 By Week)</h3>
+                <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <canvas id="keySellerGMVChart" style="max-height: 400px;"></canvas>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #333;">Key Sellers BBE% Trends (2026 By Week)</h3>
+                <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <canvas id="keySellerBBEChart" style="max-height: 400px;"></canvas>
+                </div>
+
+                <script>
+                // Key Sellers GMV Trend Chart
+                const ksGmvCtx = document.getElementById('keySellerGMVChart').getContext('2d');
+                const ksGmvChart = new Chart(ksGmvCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ["12/28", "01/04", "01/11", "01/18", "01/25", "02/01", "02/08", "02/15", "02/22", "03/01", "03/08", "03/15", "03/22", "03/29", "04/05", "04/12", "04/19", "04/26"],
+                        datasets: [
+
+                            {
+                                label: 'uklmassagecare',
+                                data: [0.0, 5410.82, 10802.6, 8355.74, 3987.56, 0.0, 3597.94, 3987.56, 5626.67, 1876.43, 7623.37, 1894.03, 5029.32, 4610.48, 1838.99, 1795.8, 6656.14, 7990.73],
+                                borderColor: 'rgba(213, 78, 56, 0.8)',
+                                backgroundColor: 'rgba(213, 78, 56, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'fxmkfm999',
+                                data: [506.90000000000003, 2625.12, 3842.6099999999997, 3717.1099999999997, 1643.73, 4083.2299999999996, 2787.31, 4464.1, 7331.5199999999995, 6894.360000000001, 4224.79, 5850.129999999999, 7193.87, 2247.54, 2119.0, 3095.5299999999997, 9550.15, 1607.26],
+                                borderColor: 'rgba(239, 120, 112, 0.8)',
+                                backgroundColor: 'rgba(239, 120, 112, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'mandy_3780',
+                                data: [3504.56, 8828.76, 8216.81, 9950.5, 7320.46, 7925.88, 7224.84, 5994.97, 5356.990000000001, 7650.52, 6657.28, 7908.1900000000005, 8204.43, 9378.07, 8274.44, 10350.96, 4987.68, 7445.959999999999],
+                                borderColor: 'rgba(107, 85, 238, 0.8)',
+                                backgroundColor: 'rgba(107, 85, 238, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'sqty-auto-parts',
+                                data: [0.0, 0.0, 0.0, 136.95, 210.99, 0.0, 0.0, 140.16, 0.0, 0.0, 51.73, 0.0, 0.0, 320.5, 213.4, 512.45, 468.28, 422.53000000000003],
+                                borderColor: 'rgba(76, 223, 239, 0.8)',
+                                backgroundColor: 'rgba(76, 223, 239, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'plcsale',
+                                data: [3508.37, 8805.32, 14940.47, 13287.95, 13920.15, 968.9, 0.0, 6877.23, 11272.68, 9019.68, 11980.14, 7943.41, 5162.15, 23222.23, 14250.98, 4281.02, 12909.19, 18148.97],
+                                borderColor: 'rgba(189, 72, 201, 0.8)',
+                                backgroundColor: 'rgba(189, 72, 201, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'aquatiz',
+                                data: [32.78, 2195.39, 5455.69, 920.41, 1426.58, 2808.32, 3616.5, 479.94, 1341.82, 379.74, 593.25, 266.89, 2217.79, 967.6999999999999, 60.07, 479.52, 500.84, 654.84],
+                                borderColor: 'rgba(158, 58, 57, 0.8)',
+                                backgroundColor: 'rgba(158, 58, 57, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            title: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'GMV ($)'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Week'
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Key Sellers BBE% Trend Chart
+                const ksBbeCtx = document.getElementById('keySellerBBEChart').getContext('2d');
+                const ksBbeChart = new Chart(ksBbeCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ["12/28", "01/04", "01/11", "01/18", "01/25", "02/01", "02/08", "02/15", "02/22", "03/01", "03/08", "03/15", "03/22", "03/29", "04/05", "04/12", "04/19", "04/26"],
+                        datasets: [
+
+                            {
+                                label: 'uklmassagecare',
+                                data: [0.1702127659574468, 0.1875, 0.2, 0.21153846153846154, 0.20408163265306123, 0.2222222222222222, 0.2222222222222222, 0.23076923076923078, 0.2222222222222222, 0.21212121212121213, 0.21212121212121213, 0.22580645161290322, 0.17647058823529413, 0.17142857142857143, 0.16666666666666666, 0.09375, 0.06976744186046512, 0.058823529411764705],
+                                borderColor: 'rgba(213, 78, 56, 0.8)',
+                                backgroundColor: 'rgba(213, 78, 56, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'fxmkfm999',
+                                data: [0.0, 0.0, 0.0, 0.0, 0.0, 0.01694915254237288, 0.015151515151515152, 0.0136986301369863, 0.012345679012345678, 0.011904761904761904, 0.03529411764705882, 0.045454545454545456, 0.056179775280898875, 0.06896551724137931, 0.07407407407407407, 0.075, 0.07058823529411765, 0.06172839506172839],
+                                borderColor: 'rgba(239, 120, 112, 0.8)',
+                                backgroundColor: 'rgba(239, 120, 112, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'mandy_3780',
+                                data: [0.030491599253266957, 0.024005053695514846, 0.024793388429752067, 0.029634300126103404, 0.033073929961089495, 0.03302509907529723, 0.03716690042075736, 0.03745583038869258, 0.03644314868804665, 0.03566229985443959, 0.03355215171407731, 0.03186097031136857, 0.029585798816568046, 0.026646928201332347, 0.02078853046594982, 0.013966480446927373, 0.011444921316165951, 0.006535947712418301],
+                                borderColor: 'rgba(107, 85, 238, 0.8)',
+                                backgroundColor: 'rgba(107, 85, 238, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'sqty-auto-parts',
+                                data: [0.047619047619047616, 0.047619047619047616, 0.047619047619047616, 0.045454545454545456, 0.047619047619047616, 0.0, 0.0, 0.2, 0.2, 0.25, 0.2, 0.25, 0.25, 0.16666666666666666, 0.2, 0.14285714285714285, 0.11764705882352941, 0.09090909090909091],
+                                borderColor: 'rgba(76, 223, 239, 0.8)',
+                                backgroundColor: 'rgba(76, 223, 239, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'plcsale',
+                                data: [0.1368421052631579, 0.11827956989247312, 0.10309278350515463, 0.11702127659574468, 0.11458333333333333, 0.10227272727272728, 0.10714285714285714, 0.13253012048192772, 0.12048192771084337, 0.10975609756097561, 0.07954545454545454, 0.07, 0.07272727272727272, 0.07936507936507936, 0.07575757575757576, 0.06015037593984962, 0.058823529411764705, 0.05263157894736842],
+                                borderColor: 'rgba(189, 72, 201, 0.8)',
+                                backgroundColor: 'rgba(189, 72, 201, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                            {
+                                label: 'aquatiz',
+                                data: [0.01904761904761905, 0.018691588785046728, 0.02564102564102564, 0.02727272727272727, 0.02727272727272727, 0.027522935779816515, 0.02608695652173913, 0.02727272727272727, 0.02586206896551724, 0.026785714285714284, 0.027522935779816515, 0.02912621359223301, 0.017699115044247787, 0.017699115044247787, 0.010101010101010102, 0.02, 0.020833333333333332, 0.023255813953488372],
+                                borderColor: 'rgba(158, 58, 57, 0.8)',
+                                backgroundColor: 'rgba(158, 58, 57, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: false
+                            },
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            title: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'BBE%'
+                                },
+                                ticks: {
+                                    callback: function(value) {
+                                        return (value * 100).toFixed(2) + '%';
+                                    }
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Week'
+                                }
+                            }
+                        }
+                    }
+                });
+                </script>
+            </div>
+
+            <!-- GMV Top 5 Tab -->
+            <div id="top5-tab" class="tab-content">
+                <table class="seller-table">
+                    <thead>
+                        <tr>
+                            <th>Seller</th>
+                            <th>City</th>
+                            <th>AM</th>
+                            <th>2026 GMV</th>
+                            <th>YTD YOY</th>
+                            <th>ASP</th>
+                            <th>BBE%</th>
+                            <th>SNAD%</th>
+                            <th>INR%</th>
+                            <th>NNFB%</th>
+                            <th>STOCKOUT%</th>
+                            <th>LOWIAD%</th>
+                            <th>BBE OUTLIER</th>
+                            <th>SNAD OUTLIER</th>
+                            <th>INR OUTLIER</th>
+                            <th>NNFB OUTLIER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>huikaing</td>
+                            <td>Quanzhou</td>
+                            <td>Wu Jerry</td>
+                            <td>$515,108.80</td>
+                            <td class="positive">374.21%</td>
+                            <td>$722.50</td>
+                            <td>5.33%</td>
+                            <td>0.73%</td>
+                            <td>0.76%</td>
+                            <td>0.85%</td>
+                            <td>3.40%</td>
+                            <td>0.41%</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                        </tr>
+                        <tr>
+                            <td>fortunelink</td>
+                            <td>Quanzhou</td>
+                            <td>Maxwell Zheng</td>
+                            <td>$507,240.61</td>
+                            <td class="positive">787.99%</td>
+                            <td>$894.07</td>
+                            <td>5.64%</td>
+                            <td>0.39%</td>
+                            <td>0.19%</td>
+                            <td>1.26%</td>
+                            <td>3.94%</td>
+                            <td>0.84%</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                        </tr>
+                        <tr>
+                            <td>electric-automation</td>
+                            <td>Xiamen</td>
+                            <td>Zhang Lynn</td>
+                            <td>$483,834.76</td>
+                            <td class="positive">1022.70%</td>
+                            <td>$2815.72</td>
+                            <td>4.22%</td>
+                            <td>0.78%</td>
+                            <td>0.00%</td>
+                            <td>0.00%</td>
+                            <td>3.44%</td>
+                            <td>0.00%</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                        </tr>
+                        <tr>
+                            <td>great-efforts</td>
+                            <td>Quanzhou</td>
+                            <td>Zhang Lynn</td>
+                            <td>$233,729.94</td>
+                            <td class="positive">209.46%</td>
+                            <td>$40.29</td>
+                            <td>2.48%</td>
+                            <td>0.88%</td>
+                            <td>0.25%</td>
+                            <td>1.25%</td>
+                            <td>0.09%</td>
+                            <td>0.92%</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-true">TRUE</td>
+                        </tr>
+                        <tr>
+                            <td>yamaimai_z</td>
+                            <td>Xiamen</td>
+                            <td>Zhang Lynn</td>
+                            <td>$228,957.09</td>
+                            <td class="positive">291.99%</td>
+                            <td>$406.42</td>
+                            <td>4.39%</td>
+                            <td>1.70%</td>
+                            <td>1.50%</td>
+                            <td>0.00%</td>
+                            <td>0.60%</td>
+                            <td>0.60%</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                            <td class="outlier-true">TRUE</td>
+                            <td class="outlier-false">FALSE</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- BBE% Risk Alert Section -->
+
+        <div class="tabs-container" style="margin-top: 30px; border: 2px solid #e74c3c;">
+            <h2 style="color: #e74c3c; display: flex; align-items: center; border-bottom-color: #e74c3c;">
+                <span style="font-size: 24px; margin-right: 10px;">⚠️</span>
+                BBE% Risk Alert - Sellers with Increasing BBE% Trend
+            </h2>
+            <p style="margin-bottom: 15px; color: #666;">
+                Comparing Recent 4 Weeks vs Previous 4 Weeks - Sellers showing BBE% increase over 1% or 20% relative growth
+            </p>
+            <table class="seller-table">
+                    <thead>
+                        <tr>
+                            <th>Seller</th>
+                            <th>City</th>
+                            <th>AM</th>
+                            <th>2026 GMV</th>
+                            <th>Recent 4W GMV</th>
+                            <th>Previous 4W BBE%</th>
+                            <th>Recent 4W BBE%</th>
+                            <th>BBE% Change</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>empty88</td>
+                            <td>Fuzhou</td>
+                            <td>Zhang Lynn</td>
+                            <td>$7,352.95</td>
+                            <td>$2,422.00</td>
+                            <td>2.27%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">19.05%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+16.77%</td>
+                        </tr>
+                        <tr>
+                            <td>yiranchuangyi1</td>
+                            <td>Ningde</td>
+                            <td>Maxwell Zheng</td>
+                            <td>$3,123.35</td>
+                            <td>$0.00</td>
+                            <td>6.71%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">11.70%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+4.99%</td>
+                        </tr>
+                        <tr>
+                            <td>steanny_1</td>
+                            <td>Putian</td>
+                            <td>Wu Jerry</td>
+                            <td>$20,333.63</td>
+                            <td>$1,985.35</td>
+                            <td>6.89%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">9.79%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+2.90%</td>
+                        </tr>
+                        <tr>
+                            <td>greeninverter2012</td>
+                            <td>Quanzhou</td>
+                            <td>Zhang Lynn</td>
+                            <td>$25,209.59</td>
+                            <td>$4,747.77</td>
+                            <td>5.68%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">8.46%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+2.78%</td>
+                        </tr>
+                        <tr>
+                            <td>fashionfinder365</td>
+                            <td>Fuzhou</td>
+                            <td>Wu Jerry</td>
+                            <td>$3,389.34</td>
+                            <td>$282.86</td>
+                            <td>8.37%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">10.85%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+2.48%</td>
+                        </tr>
+                        <tr>
+                            <td>yueteng01</td>
+                            <td>Quanzhou</td>
+                            <td>Maxwell Zheng</td>
+                            <td>$15,280.28</td>
+                            <td>$6,576.91</td>
+                            <td>5.49%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">7.86%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+2.37%</td>
+                        </tr>
+                        <tr>
+                            <td>fxmkfm999</td>
+                            <td>Xiamen</td>
+                            <td>Maxwell Zheng</td>
+                            <td>$73,784.26</td>
+                            <td>$16,371.94</td>
+                            <td>5.16%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">7.03%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+1.88%</td>
+                        </tr>
+                        <tr>
+                            <td>xinnany-88</td>
+                            <td>Fuzhou</td>
+                            <td>Zhang Lynn</td>
+                            <td>$6,424.26</td>
+                            <td>$1,846.62</td>
+                            <td>3.81%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">4.82%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+1.01%</td>
+                        </tr>
+                        <tr>
+                            <td>senlin0146</td>
+                            <td>Xiamen</td>
+                            <td>Wu Jerry</td>
+                            <td>$1,640.17</td>
+                            <td>$574.10</td>
+                            <td>1.89%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">2.88%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.99%</td>
+                        </tr>
+                        <tr>
+                            <td>glplcstore</td>
+                            <td>Xiamen</td>
+                            <td>Wu Jerry</td>
+                            <td>$46,984.54</td>
+                            <td>$9,414.75</td>
+                            <td>3.93%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">4.83%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.90%</td>
+                        </tr>
+                        <tr>
+                            <td>feelworld-official-store-us</td>
+                            <td>Zhangzhou</td>
+                            <td>Zhang Lynn</td>
+                            <td>$49,816.53</td>
+                            <td>$9,391.16</td>
+                            <td>3.18%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">4.00%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.81%</td>
+                        </tr>
+                        <tr>
+                            <td>wiship01</td>
+                            <td>Quanzhou</td>
+                            <td>Wu Jerry</td>
+                            <td>$55,111.68</td>
+                            <td>$26,458.46</td>
+                            <td>1.32%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">2.00%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.68%</td>
+                        </tr>
+                        <tr>
+                            <td>tengzhen_500252</td>
+                            <td>Quanzhou</td>
+                            <td>Wu Jerry</td>
+                            <td>$40,897.28</td>
+                            <td>$8,363.59</td>
+                            <td>1.51%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">2.05%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.54%</td>
+                        </tr>
+                        <tr>
+                            <td>eke-tools</td>
+                            <td>Quanzhou</td>
+                            <td>Maxwell Zheng</td>
+                            <td>$54,792.60</td>
+                            <td>$8,706.15</td>
+                            <td>2.42%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">2.91%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.49%</td>
+                        </tr>
+                        <tr>
+                            <td>cuesoul-darts-billiards-store</td>
+                            <td>Xiamen</td>
+                            <td>Liu Ria</td>
+                            <td>$37,828.05</td>
+                            <td>$5,671.10</td>
+                            <td>1.31%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">1.70%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.39%</td>
+                        </tr>
+                        <tr>
+                            <td>tobenumber</td>
+                            <td>Quanzhou</td>
+                            <td>Zhang Lynn</td>
+                            <td>$74,517.87</td>
+                            <td>$20,697.71</td>
+                            <td>1.63%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">1.98%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.35%</td>
+                        </tr>
+                        <tr>
+                            <td>kapvoe</td>
+                            <td>Xiamen</td>
+                            <td>Wu Jerry</td>
+                            <td>$6,221.33</td>
+                            <td>$1,964.35</td>
+                            <td>1.20%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">1.46%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.25%</td>
+                        </tr>
+                        <tr>
+                            <td>wehaveit001</td>
+                            <td>Xiamen</td>
+                            <td>Wu Jerry</td>
+                            <td>$163,401.84</td>
+                            <td>$45,884.74</td>
+                            <td>0.43%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">0.68%</td>
+                            <td style="color: #e74c3c; font-weight: bold;">+0.25%</td>
+                        </tr>
+                    </tbody>
+                </table>
+        </div>
+
+</body>
+</html>
